@@ -60,6 +60,13 @@ export default defineConfig({
         ],
       }),
     ],
+    server: {
+      watch: {
+        // direnv/nix symlinks whole nixpkgs checkouts in here; watching them
+        // exhausts inotify watchers (ENOSPC).
+        ignored: ["**/.direnv/**"],
+      },
+    },
     optimizeDeps: {
       exclude: ["@swmansion/smelter-web-wasm"],
       include: ["@swmansion/smelter-web-wasm > pino"],
