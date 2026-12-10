@@ -1,0 +1,72 @@
+---
+title: "Smelter v0.7.0: Media over QUIC, steadier live inputs"
+description: Smelter v0.7.0 and TypeScript SDK v0.5.0 add Media over QUIC, rework how live inputs are buffered, and improve A/V sync and recovery from packet loss.
+date: 2026-12-15
+author: Wojciech Kozyra
+categories: ["Release notes"]
+cover: /blog/covers/smelter-v07.png
+---
+
+Smelter v0.7.0 and TypeScript SDK v0.5.0 are out. There is one new protocol in this release, but most of the work went into something less visible: making live inputs behave well when the network, the encoder on the other side, or the clock of the sender does not. The full list is in the [changelog](https://github.com/software-mansion/smelter/blob/master/CHANGELOG.md).
+
+## Media over QUIC
+
+Smelter can now subscribe to and publish broadcasts on a [Media over QUIC](https://datatracker.ietf.org/wg/moq/about/) relay. MoQ aims at the space between WebRTC and HLS: latency close to WebRTC with fan-out that works like a CDN. You can pull streams from a relay, composite them, and push the result back to the same relay for viewers. If the connection drops, inputs reconnect on their own.
+
+- [MoQ input](/http-api/inputs/moq-client) / [TypeScript SDK](/ts-sdk/inputs/moq-client)
+- [MoQ output](/http-api/outputs/moq-client) / [TypeScript SDK](/ts-sdk/outputs/moq-client)
+
+For now, Smelter targets [moq-lite](https://datatracker.ietf.org/doc/draft-lcurley-moq-lite/), a stripped-down variant of the IETF MoQ Transport that keeps only what a real-time application needs. It is developed alongside the open-source [moq.dev](https://github.com/moq-dev/moq) relay. Both protocols are still drafts, so expect this integration to change along with them.
+
+## Live inputs that stay live
+
+RTMP, HLS and MoQ inputs share a new buffering layer, and existing RTMP and HLS inputs get it without any changes. Each input keeps a buffer between its live edge and what Smelter renders. When the buffer leaves the `min_ms`/`max_ms` range, Smelter plays the input slightly faster or slower until it is back at `desired_ms`. A sender with a drifting clock or a bursty network no longer means slowly growing latency or visible jumps.
+
+Defaults are tuned per protocol, and you can override them with the new `buffer` option:
+
+| Input | `desired_ms` | `min_ms` | `max_ms` |
+| ----- | ------------ | -------- | -------- |
+| RTMP  | 2000         | 1000     | 5000     |
+| HLS   | 10000        | 2000     | 20000    |
+| MoQ   | 2000         | 1000     | 4000     |
+
+The correction is gentle: usually around 1% faster or slower, never more than 4%. In video that's not noticeable. In audio, pitch can shift slightly near the top of that range.
+
+A few examples of when you'd change the defaults:
+
+- **Lower latency.** The most obvious use case is lower latency, at the cost of a smaller buffer to absorb network hiccups.
+- **Live HLS with long segments.** HLS delivers media a whole segment at a time. With segments longer than the 10-second default, the buffer can be too small for the first few of them, until Smelter adapts. For smooth playback from the start, set `desired_ms` and `max_ms` higher, e.g. `{ "desired_ms": 22000, "max_ms": 40000 }` for 20-second segments.
+- **Constant delay.** Sometimes an overlay is driven by data that arrives separately from the video. Say you stream a football match and show the score from a live data feed. The data arrives almost instantly, the video a few seconds later, so without any adjustment the score changes before viewers see the goal. With `{ "desired_ms": 5000, "min_ms": 4500, "max_ms": 5500 }`, the video delay stays within half a second of a fixed value. Measure the total delay once and [schedule](/http-api/routes#update-output) each score update that much later.
+- **Exact source timing.** If latency matters less to you than playing the stream exactly as the source produced it, use a large buffer with a wide range, like `{ "desired_ms": 20000, "max_ms": 60000 }`. The delay is then free to wander within it, and speed corrections become rare.
+
+RTMP input also gets `ingest_mode: "offline"` for sources that push a file faster than real time. In that mode Smelter throttles the input instead of treating it as live.
+
+## Bug fixes
+
+The fixes most likely to affect existing setups:
+
+- **A/V sync.** AAC and Opus encoder and decoder delays are now compensated, which removes a constant offset between audio and video.
+- **Stalled outputs.** An output that stops consuming frames no longer holds back the other outputs.
+- **Packet loss.** Lost packets on RTP, WHIP and WHEP inputs no longer produce corrupted frames. Decoding resumes cleanly at the next recovery point.
+- **Audio mixing.** The mixer is better at handling gaps, clock drift and timestamp discontinuities, and it now conceals short losses.
+- **Audio codecs.** HE-AAC (SBR/PS) decoding is fixed, and Opus stereo streams with channel mapping family 1 are supported.
+- **MP4 looping.** Looped inputs no longer drop the first frame or drift between audio and video on each loop.
+- **Output events.** EOS and done events are now sent when a track ends or a WebRTC connection fails.
+- **Nvidia Blackwell.** Fixed `vulkan_h264` encoding on Blackwell GPUs.
+
+## Other changes
+
+- **Better rescaling.** Rescaling uses a separable resampler instead of mip-based Lanczos, which mostly shows when a large input is shrunk into a small tile.
+- **Scheduled outputs.** MP4 and HLS outputs accept `start_at_ms`, so you can register a recording upfront and have it start at an exact point in the timeline.
+- **Lighter HLS input.** Only the variant that is actually used gets downloaded.
+- **FFmpeg.** FFmpeg 9 is supported. The `ffmpeg_h264` encoder accepts `encoder_name` to pick a specific FFmpeg encoder, and HLS output accepts `ffmpeg_options` for the muxer.
+- **New benchmarks.** The benchmarks page now includes a [comparison with FFmpeg](/deployment/performance/benchmarks#comparison-with-ffmpeg). For the same layout on AWS, the FFmpeg setups we measured cost 1.2x to 3.9x as much per output stream.
+
+## Breaking changes
+
+- `preset` was removed from the `ffmpeg_h264` encoder. Set it in the encoder's `ffmpeg_options` instead (`ffmpegOptions` in the TypeScript SDK). The default is still `fast`.
+- `send_eos_when` (`sendEosWhen` in the TypeScript SDK) was removed from output options. To close an output when an input finishes, unregister it yourself after the [`VIDEO_INPUT_EOS`](/http-api/events#video_input_eos) or [`AUDIO_INPUT_EOS`](/http-api/events#audio_input_eos) event. In the TypeScript SDK, `useInputStreams` reports the input as `finished`.
+
+## One more thing
+
+This is our last release of the year, but not the last news. We have an announcement we have been looking forward to for a long time, and it's coming early in 2027. Watch the [GitHub repo](https://github.com/software-mansion/smelter) or join our [Discord](https://discord.com/invite/Cxj3rzTTag) to hear it first.
