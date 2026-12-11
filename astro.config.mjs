@@ -113,6 +113,10 @@ export default defineConfig({
               label: "SDK (TypeScript) 0.4.x",
             },
             {
+              slug: "ts-sdk/0.5.x",
+              label: "SDK (TypeScript) 0.5.x",
+            },
+            {
               slug: "http-api/0.4.x",
               label: "Server (HTTP API) 0.4.x",
             },
@@ -123,6 +127,10 @@ export default defineConfig({
             {
               slug: "http-api/0.6.x",
               label: "Server (HTTP API) 0.6.x",
+            },
+            {
+              slug: "http-api/0.7.x",
+              label: "Server (HTTP API) 0.7.x",
             },
           ],
         }),
@@ -281,6 +289,7 @@ export default defineConfig({
                 { slug: "ts-sdk/inputs/whip" },
                 { slug: "ts-sdk/inputs/whep" },
                 { slug: "ts-sdk/inputs/rtmp" },
+                { slug: "ts-sdk/inputs/moq-client" },
                 { slug: "ts-sdk/inputs/v4l2" },
                 { slug: "ts-sdk/inputs/wasm-camera" },
                 { slug: "ts-sdk/inputs/wasm-screen" },
@@ -306,6 +315,7 @@ export default defineConfig({
                 { slug: "ts-sdk/outputs/whip" },
                 { slug: "ts-sdk/outputs/whep" },
                 { slug: "ts-sdk/outputs/rtmp" },
+                { slug: "ts-sdk/outputs/moq-client" },
                 { slug: "ts-sdk/outputs/wasm-canvas" },
                 { slug: "ts-sdk/outputs/wasm-stream" },
                 { slug: "ts-sdk/outputs/wasm-whip" },
@@ -352,6 +362,7 @@ export default defineConfig({
                 { slug: "http-api/inputs/whip" },
                 { slug: "http-api/inputs/whep" },
                 { slug: "http-api/inputs/rtmp" },
+                { slug: "http-api/inputs/moq-client" },
                 { slug: "http-api/inputs/decklink" },
                 { slug: "http-api/inputs/v4l2" },
               ],
@@ -374,6 +385,7 @@ export default defineConfig({
                 { slug: "http-api/outputs/whip" },
                 { slug: "http-api/outputs/whep" },
                 { slug: "http-api/outputs/rtmp" },
+                { slug: "http-api/outputs/moq-client" },
                 {
                   label: "Encoders",
                   collapsed: true,

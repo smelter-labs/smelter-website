@@ -1,0 +1,204 @@
+---
+title: MP4
+slug: ts-sdk/0.5.x/ts-sdk/outputs/mp4
+---
+
+import { Aside, Badge } from '@astrojs/starlight/components';
+import CollapsibleDetails from '@components/CollapsibleDetails.astro';
+
+<Badge text="Node.js" variant="tip" size="large" />
+
+<Badge text="Browser (Client)" variant="tip" size="large" />
+
+<br />
+
+<br />
+
+An output type that allows recording video and audio to MP4 file.
+
+## Usage
+
+```tsx title=mp4OutputExample.tsx
+import Smelter from "@swmansion/smelter-node";
+import { View } from "@swmansion/smelter";
+
+async function run() {
+  const smelter = new Smelter();
+  await smelter.init();
+  await smelter.registerOutput("example", <View />, {
+    type: "mp4",
+    serverPath: "./output.mp4",
+    video: {
+      encoder: { type: "ffmpeg_h264" },
+      resolution: { width: 1920, height: 1080 },
+    }
+  });
+}
+void run();
+```
+
+## Reference
+
+<CollapsibleDetails summaryTitle="Type definitions" open>
+  ```tsx
+  type RegisterMp4Output = {
+    type: "mp4";
+    serverPath: string;
+    video?: VideoOptions;
+    audio?: AudioOptions;
+    ffmpegOptions?: Record<string, string>;
+    startAtMs?: number;
+  }
+  ```
+</CollapsibleDetails>
+
+Parameters for registering an output that writes composed video/audio to MP4 file.
+
+<Aside>Exactly one of `url` or `serverPath` has to be defined.</Aside>
+
+## Properties
+
+### serverPath
+
+Path to the MP4 file, specifying its location on the server where Smelter is deployed.
+
+* **Type**: `string`
+
+***
+
+### video
+
+Video track configuration.
+
+* **Type**: [`VideoOptions`](#videooptions)
+
+***
+
+### audio
+
+Audio track configuration.
+
+* **Type**: [`AudioOptions`](#audiooptions)
+
+***
+
+### ffmpegOptions
+
+Raw FFmpeg muxer options. Visit <a href="https://ffmpeg.org/ffmpeg-formats.html" target="_blank">FFmpeg docs</a>
+to learn more. For codec specific options see `ffmpegOptions` in [`VideoEncoderOptions`](#videoencoderoptions).
+
+* **Type**: `Record<string, string>`
+
+***
+
+### startAtMs
+
+Time in milliseconds when this output should start producing data. Value `0` represents time of the
+[`start()`](/ts-sdk/0.5.x/nodejs/smelter#start) call. Output is always created when it is registered
+(e.g. file is created), only the moment it starts receiving frames/samples is delayed.
+
+* **Type**: `number`
+
+## VideoOptions
+
+<CollapsibleDetails summaryTitle="Type definitions" open>
+  ```tsx
+  type VideoOptions = {
+    resolution: {
+      width: number;
+      height: number;
+    };
+    encoder: VideoEncoderOptions;
+  }
+  ```
+</CollapsibleDetails>
+
+Video track configuration options.
+
+### Properties
+
+#### resolution
+
+Output resolution in pixels.
+
+* **Type**: `{ width: number; height: number;}`
+
+***
+
+#### encoder
+
+Video encoder options.
+
+* **Type**: [`VideoEncoderOptions`](#videoencoderoptions)
+
+## VideoEncoderOptions
+
+<CollapsibleDetails summaryTitle="Type definitions" open>
+  ```tsx
+  type VideoEncoderOptions =
+    | ({ type: "ffmpeg_h264"; } & FfmpegH264EncoderOptions)
+    | ({ type: "vulkan_h264"; } & VulkanH264EncoderOptions)
+  ```
+</CollapsibleDetails>
+
+Configuration for the video encoder, based on the selected codec. Visit encoder documentation to learn more.
+
+* [FFmpeg H264](/ts-sdk/0.5.x/outputs/encoders/ffmpeg-h264)
+* [Vulkan H264](/ts-sdk/0.5.x/outputs/encoders/vulkan-h264)
+
+## AudioOptions
+
+<CollapsibleDetails summaryTitle="Type definitions" open>
+  ```tsx
+  type AudioOptions = {
+    channels?: "mono" | "stereo";
+    mixingStrategy?: "sum_clip" | "sum_scale";
+    encoder: AudioEncoderOptions;
+  }
+  ```
+</CollapsibleDetails>
+
+Parameters of an audio source included in the stream.
+
+### Properties
+
+#### channels
+
+Channels configuration
+
+* **Type**: `"mono" | "stereo"`
+* **Default value**: `"stereo"`
+* **Supported values**:
+  * `mono` - Mono audio (single channel).
+  * `stereo` - Stereo audio (two channels).
+
+#### mixingStrategy
+
+Specifies how audio should be mixed.
+
+* **Type**: `"sum_clip" | "sum_scale"`
+* **Default value**: `"sum_clip"`
+* **Supported values**:
+  * `sum_clip` - First, the input samples are summed. If the result exceeds the i16 PCM range, it is clipped.
+  * `sum_scale` - First, the input samples are summed. If the result exceeds the i16 PCM range, the summed samples are scaled down by a factor to fit within the range.
+
+***
+
+#### encoder
+
+Audio encoder options.
+
+* **Type**: [`AudioEncoderOptions`](#audioencoderoptions)
+
+## AudioEncoderOptions
+
+<CollapsibleDetails summaryTitle="Type definitions" open>
+  ```tsx
+  type AudioEncoderOptions =
+    | { type: "aac"; } & AacEncoderOptions;
+  ```
+</CollapsibleDetails>
+
+Configuration for the audio encoder. Visit encoder documentation to learn more.
+
+* [AAC](/ts-sdk/0.5.x/outputs/encoders/aac)

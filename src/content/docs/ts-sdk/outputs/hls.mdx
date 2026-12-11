@@ -28,7 +28,7 @@ async function run() {
     video: {
       encoder: {
         type: 'ffmpeg_h264',
-        preset: 'ultrafast',
+        ffmpegOptions: { preset: 'ultrafast' },
       },
       resolution: {
         width: 1920,
@@ -57,6 +57,8 @@ type RegisterHlsOutput = {
   maxPlaylistSize?: number;
   video?: VideoOptions;
   audio?: AudioOptions;
+  ffmpegOptions?: Record<string, string>;
+  startAtMs?: number;
 }
 ```
 </CollapsibleDetails>
@@ -90,6 +92,25 @@ Audio track configuration.
 
 - **Type**: [`AudioOptions`](#audiooptions)
 
+---
+
+### ffmpegOptions
+
+Raw FFmpeg muxer options. Visit <a href='https://ffmpeg.org/ffmpeg-formats.html' target='_blank'>FFmpeg docs</a>
+to learn more. For codec specific options see `ffmpegOptions` in [`VideoEncoderOptions`](#videoencoderoptions).
+Keys set here may override defaults, including `hls_list_size` derived from [`maxPlaylistSize`](#maxplaylistsize).
+
+- **Type**: `Record<string, string>`
+
+---
+
+### startAtMs
+Time in milliseconds when this output should start producing data. Value `0` represents time of the
+[`start()`](/ts-sdk/nodejs/smelter#start) call. Output is always created when it is registered
+(e.g. playlist is created), only the moment it starts receiving frames/samples is delayed.
+
+- **Type**: `number`
+
 ## VideoOptions
 
 <CollapsibleDetails summaryTitle='Type definitions' open>
@@ -100,7 +121,6 @@ type VideoOptions = {
     width: number;
     height: number;
   };
-  sendEosWhen?: OutputEndCondition;
   encoder: VideoEncoderOptions;
 }
 ```
@@ -114,13 +134,6 @@ Parameters of a video source included in the stream.
 Output resolution in pixels.
 
 - **Type**: `{ width: number; height: number;}`
-
----
-
-#### sendEosWhen
-Condition for termination of the output stream based on the input streams states. If output includes both audio and video streams, then EOS needs to be sent for every type.
-
-- **Type**: [`OutputEndCondition`](#outputendcondition)
 
 ---
 
@@ -154,7 +167,6 @@ Configuration for the video encoder, based on the selected codec. Visit encoder 
 type AudioOptions = {
   channels?: "mono" | "stereo";
   mixingStrategy?: "sum_clip" | "sum_scale";
-  sendEosWhen?: OutputEndCondition;
   encoder: AudioEncoderOptions;
 }
 ```
@@ -184,13 +196,6 @@ Specifies how audio should be mixed.
 
 ---
 
-#### sendEosWhen
-Condition for termination of the output stream based on the input streams states. If output includes both audio and video streams, then EOS needs to be sent for every type.
-
-- **Type**: [`OutputEndCondition`](#outputendcondition)
-
----
-
 #### encoder
 Audio encoder options.
 
@@ -209,53 +214,3 @@ type AudioEncoderOptions =
 Configuration for the audio encoder. Visit encoder documentation to learn more.
 
 - [AAC](/ts-sdk/outputs/encoders/aac)
-
-
-## OutputEndCondition
-
-<CollapsibleDetails summaryTitle='Type definitions' open>
-```tsx
-type OutputEndCondition =
-  | { anyOf: string[]; }
-  | { allOf: string[]; }
-  | { anyInput: boolean; }
-  | { allInputs: boolean; };
-```
-</CollapsibleDetails>
-
-Defines when the output stream should end based on the state of the input streams. Only one of the nested fields can be set at a time.
-
-By default, the input stream is considered finished/ended when:
-- TCP connection was dropped/closed.
-- RTCP Goodbye packet (BYE) was received.
-- MP5 track has ended.
-- Input was unregistered already (or never registered).
-
-
-### Properties
-
-#### anyOf
-List of the input streams. The output stream will terminate if any stream in the list finishes.
-
-- **Type**: `string[]`
-
----
-
-#### allOf
-List of the input streams. The output stream will terminate when all streams in the list finish.
-
-- **Type**: `string[]`
-
----
-
-#### anyInput
-Terminate the output stream if any of the input streams end, including streams added after the output was registered. Notably, the output stream will not terminate if no inputs were ever connected.
-
-- **Type**: `boolean`
-
----
-
-#### allInputs
-Terminate the output stream only when all input streams have finished. Notably, the output stream will terminate if no inputs were ever connected.
-
-- **Type**: `boolean`
