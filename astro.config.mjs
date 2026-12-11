@@ -113,6 +113,10 @@ export default defineConfig({
               label: "SDK (TypeScript) 0.4.x",
             },
             {
+              slug: "ts-sdk/0.5.x",
+              label: "SDK (TypeScript) 0.5.x",
+            },
+            {
               slug: "http-api/0.4.x",
               label: "Server (HTTP API) 0.4.x",
             },
@@ -123,6 +127,10 @@ export default defineConfig({
             {
               slug: "http-api/0.6.x",
               label: "Server (HTTP API) 0.6.x",
+            },
+            {
+              slug: "http-api/0.7.x",
+              label: "Server (HTTP API) 0.7.x",
             },
           ],
         }),
