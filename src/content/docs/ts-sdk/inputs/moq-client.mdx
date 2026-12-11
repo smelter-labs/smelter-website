@@ -120,7 +120,7 @@ external consumer reads decoded frames / audio from a Unix socket created under
 Input buffer configuration.
 
 - **Type**: [`InputBuffer`](#inputbuffer)
-- **Default value**: `{ desiredMs: 2000, minMs: 1000, maxMs: 5000 }`
+- **Default value**: `{ desiredMs: 2000, minMs: 1000, maxMs: 4000 }`
 
 
 ## DecoderMap
@@ -216,4 +216,4 @@ Lower range of what is considered stable state. If the buffer is smaller than th
 Upper range of what is considered stable state. If the buffer is larger than this value, then media will be slightly "squashed" so the buffer converges on the desired value.
 
 - **Type**: `number`
-- **Default value**: `5000`
+- **Default value**: `4000`
