@@ -15,10 +15,8 @@ GitHub Releases section includes binaries for:
 - `smelter_linux_x86_64.tar.gz` - Linux x86 default build.
 - `smelter_linux_aarch64.tar.gz` - Linux ARM default build.
 - `smelter_darwin_aarch64.tar.gz` - macOS (ARM) default build.
-- `smelter_darwin_x86_64.tar.gz` - macOS (Intel-based) default build.
 - `smelter_with_web_renderer_linux_x86_64.tar.gz` - Linux x86 build with web rendering enabled.
 - `smelter_with_web_renderer_darwin_aarch64.tar.gz` - macOS (ARM) with web rendering enabled.
-- `smelter_with_web_renderer_darwin_x86_64.tar.gz` - macOS (Intel-based) with web rendering enabled
 
 Web rendering increases the size of the binaries significantly, so the base binaries are built without
 support for it included.
@@ -28,13 +26,13 @@ support for it included.
 
 For Linux:
 - FFmpeg 6
-- `glibc` 2.35 or higher (version used by Ubuntu 22.04)
+- `glibc` 2.39 or higher (version used by Ubuntu 24.04)
 - MESA (e.g. `mesa-vulkan-drivers` package on Ubuntu)
   - `23.2.1` or higher for CPU based rendering
   - For GPU based rendering the lowest version we tested was `22.0.1`, but older version might also work.
 
 For macOS:
-- FFmpeg 7 (the version available from Homebrew when the release was built). If your local version does not match, Apple Silicon builds download a compatible version of the FFmpeg libraries on startup. Intel builds don't have this fallback, so they require the matching version to be installed.
+- FFmpeg 9 (the version available from Homebrew when the release was built). If your local version does not match, a compatible version of the FFmpeg libraries is downloaded on startup.
 
 <Aside>
 Changing FFmpeg version on macOS might be troublesome, so we decided to produce binaries that will
