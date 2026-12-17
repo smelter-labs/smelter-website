@@ -126,6 +126,13 @@
     border-collapse: collapse;
     margin-bottom: 1.75rem;
     font-size: 0.9375rem;
+
+    // `display: block` keeps wide tables scrollable on phones, but it also
+    // shrinks the table to its content. Once the column is wide enough,
+    // switch back to a real table so it spans the full width.
+    @media (min-width: 48rem) {
+      display: table;
+    }
   }
 
   th,
