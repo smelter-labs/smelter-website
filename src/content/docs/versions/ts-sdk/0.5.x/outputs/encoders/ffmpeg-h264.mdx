@@ -1,0 +1,187 @@
+---
+title: FFmpeg H264
+sidebar:
+  order: 1
+slug: ts-sdk/0.5.x/ts-sdk/outputs/encoders/ffmpeg-h264
+---
+
+import CollapsibleDetails from '@components/CollapsibleDetails.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+## Low latency streaming
+
+WHIP, WHEP and MoQ outputs use low latency settings by default. B-frames are disabled with `bf: "0"`, and depending on the encoder:
+
+* **libx264**: `tune: "zerolatency"` also disables frame lookahead and other internal buffering, so every frame is emitted as soon as it is encoded instead of being held back by several frames. Costs some compression efficiency.
+* **h264\_videotoolbox**: `realtime: "1"` hints that encoding should happen in real time, keeping up with the rate frames arrive at. It's a hint to VideoToolbox, not a guarantee.
+
+Other outputs don't use these settings, but you can enable them via [`ffmpegOptions`](#ffmpegoptions). If you don't want the full `tune: "zerolatency"` on libx264, you can set only some of the options it includes:
+
+* `bf: "0"`: disables B-frames.
+* `"rc-lookahead": "0"`: disables frame lookahead, which otherwise adds 30 frames of latency with `preset: "fast"`.
+* `thread_type: "slice"`: encodes slices of each frame in parallel. Otherwise encoding is parallelized across frames, which delays output by roughly one frame per thread.
+
+## Encoder selection
+
+By default, FFmpeg picks whichever H.264 encoder is available in the build it was compiled with. Use [`encoderName`](#encodername) to select a specific one. Smelter passes a different set of default options depending on which encoder was picked. Anything you set in [`ffmpegOptions`](#ffmpegoptions) is applied on top of these defaults and overrides them.
+
+<CollapsibleDetails summaryTitle="libopenh264">
+  Default options:
+
+  ```tsx frame=none
+  qmin: "4",      // minimum QP
+  qmax: "51",     // maximum QP, increased vs the encoder default to allow
+                  // low bitrates without dropping frames
+  threads: "0",   // auto-detect thread count
+  b: "...",       // average bitrate, from "bitrate" or calculated
+                  // from resolution and framerate
+  maxrate: "...", // maximum bitrate
+  g: "...",       // GOP size in frames, from "keyframeIntervalMs"
+  bf: "0",        // ONLY for WHIP, WHEP and MoQ outputs, disable B-frames
+  ```
+</CollapsibleDetails>
+
+<CollapsibleDetails summaryTitle="h264_videotoolbox (macOS only)">
+  Default options:
+
+  ```tsx frame=none
+  qmin: "4",      // minimum QP
+  qmax: "51",     // maximum QP, increased vs the encoder default to allow
+                  // low bitrates without dropping frames
+  b: "...",       // average bitrate, from "bitrate" or calculated
+                  // from resolution and framerate
+  maxrate: "...", // maximum bitrate
+  g: "...",       // GOP size in frames, from "keyframeIntervalMs"
+  bf: "0",        // ONLY for WHIP, WHEP and MoQ outputs, disable B-frames
+  realtime: "1",  // ONLY for WHIP, WHEP and MoQ outputs
+  ```
+</CollapsibleDetails>
+
+<CollapsibleDetails summaryTitle="libx264">
+  Default options:
+
+  ```tsx frame=none
+  preset: "fast",      // x264 encoding preset
+  g: "...",            // GOP size in frames, from "keyframeIntervalMs"
+  crf: "23",           // ONLY if "bitrate" is not set, quality-based VBR
+  b: "...",            // ONLY if "bitrate" is set, average bitrate
+  maxrate: "...",      // ONLY if "bitrate" is set, maximum bitrate
+  bufsize: "...",      // ONLY if "bitrate" is set, equal to the average bitrate
+  tune: "zerolatency", // ONLY for WHIP, WHEP and MoQ outputs
+  bf: "0",             // ONLY for WHIP, WHEP and MoQ outputs, disable B-frames
+  ```
+
+  To use a different preset, set it in `ffmpegOptions`, e.g. `preset: "ultrafast"`. See the <a href="https://trac.ffmpeg.org/wiki/Encode/H.264#Preset" target="_blank">FFmpeg docs</a> for available values.
+
+  On machines with a high core count, consider setting `threads` in `ffmpegOptions`.
+  libx264 uses 1.5x as many threads as there are logical CPU cores, up to a limit (e.g. 34 for 1080p).
+  Fewer threads mean less CPU contention and memory usage and, unless `thread_type: "slice"` is set,
+  lower latency, since each thread adds roughly one frame of delay.
+</CollapsibleDetails>
+
+<CollapsibleDetails summaryTitle="Other encoders">
+  Default options:
+
+  ```tsx frame=none
+  g: "...",       // GOP size in frames, from "keyframeIntervalMs"
+  b: "...",       // ONLY if "bitrate" is set, average bitrate
+  maxrate: "...", // ONLY if "bitrate" is set, maximum bitrate
+  bf: "0",        // ONLY for WHIP, WHEP and MoQ outputs, disable B-frames
+  ```
+</CollapsibleDetails>
+
+<Aside type="caution">
+  **libx264 is licensed under the GPL.** If the FFmpeg build you are using was compiled with libx264 support, using Smelter with that build means you must comply with the GPL license terms in addition to Smelter's own license.
+</Aside>
+
+## Reference
+
+<CollapsibleDetails summaryTitle="Type definitions" open>
+  ```tsx
+  type FfmpegH264EncoderOptions = {
+    type: "ffmpeg_h264";
+    encoderName?: string;
+    bitrate?:
+      | number
+      | {
+        averageBitrate: number;
+        maxBitrate: number;
+      };
+    keyframeIntervalMs?: number;
+    pixelFormat?: "yuv420p" | "yuv422p" | "yuv444p";
+    ffmpegOptions?: Record<string, string>;
+  };
+  ```
+</CollapsibleDetails>
+
+## Properties
+
+### encoderName
+
+Name of the FFmpeg encoder to use, e.g. `"libopenh264"`. It must be an H.264 encoder available in the FFmpeg installed on the system.
+
+* **Type**: `string`
+* **Default value**: The H.264 encoder that FFmpeg selects by default.
+
+***
+
+### bitrate
+
+Desired bitrate of the output stream, in bits per second. If only a number is specified then it defines the [`averageBitrate`](#averagebitrate).
+The [`maxBitrate`](#maxbitrate) is then set to 1.25x this value.
+
+* **Type**: `number | { averageBitrate: number; maxBitrate: number; }`
+* **Default value**: Dependent on the encoder used:
+  * **libx264**: Constant quality mode with the `crf` equal to 23.
+    Visit [FFmpeg docs](https://trac.ffmpeg.org/wiki/Encode/H.264#crf) to learn more.
+  * **libopenh264**, **h264\_videotoolbox**: Calculated based on framerate and resolution. Eg. for 30 FPS in 1080p
+    the `averageBitrate` would be 5000 kb/s and `maxBitrate` 6250 kb/s.
+  * **Other encoders**: Default of the encoder.
+
+***
+
+#### Properties
+
+##### averageBitrate
+
+Average bitrate measured in bits per second. Encoder will try to keep the bitrate around the provided average, but may temporarily increase it to the provided max bitrate.
+
+* **Type**: `number`
+
+***
+
+##### maxBitrate
+
+Max bitrate measured in bits per second.
+
+* **Type**: `number`
+
+***
+
+### keyframeIntervalMs
+
+Maximal interval between 2 consecutive keyframes, in milliseconds.
+
+* **Type**: `number`
+* **Default value**: `5000`
+
+***
+
+### pixelFormat
+
+Encoder pixel format.
+
+* **Type**: `"yuv420p" | "yuv422p" | "yuv444p";`
+* **Default value**: `yuv420p`
+* **Supported values**: Dependent on the encoder used:
+  * **libx264**: `yuv420p`, `yuv422p`, `yuv444p`
+  * **libopenh264**: `yuv420p`
+  * **h264\_videotoolbox**: `yuv420p`
+
+***
+
+### ffmpegOptions
+
+Raw FFmpeg encoder options. Visit <a href="https://ffmpeg.org/ffmpeg-codecs.html" target="_blank">FFmpeg docs</a> to learn more.
+
+* **Type**: `Record<string, string>`

@@ -35,7 +35,7 @@ If enabled, GPU will be required for rendering. If only CPU based adapters will 
 
 ### `SMELTER_STREAM_FALLBACK_TIMEOUT_MS`
 Timeout duration (in ms) that specifies when Smelter should switch to a fallback option if the input stream ceases to send frames.
-- **Defaults to**: `500`
+- **Defaults to**: `3000`
 
 ### `SMELTER_LOGGER_LEVEL`
 Value or configuration string that specifies the granularity of log capture.
@@ -130,6 +130,12 @@ SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING
 
 <Aside type="caution">`TEXTURE_BINDING_ARRAY` and `IMMEDIATES` are always required and cannot be overwritten using this environment variable.</Aside>
 
+### `SMELTER_RENDER_MAX_LAYOUTS_COUNT`
+Maximum number of layouts that can be rendered as part of a single group of directly nested layout components (e.g. `View`, `Tiles`, `Rescaler`). If the limit is exceeded, some elements will not be rendered.
+- **Defaults to**: `100`
+- **Supported values**:
+    - `number` greater than `0`
+
 ### `SMELTER_INPUT_BUFFER_DURATION_MS`
 Duration (in ms) of an input buffer in milliseconds. New stream will not be processed until this buffer is filled.
 - **Defaults to**: `80` (about 5 frames in 60 fps)
@@ -176,6 +182,14 @@ and `SMELTER_RTMP_TLS_KEY_FILE` are set, the RTMP server will accept RTMPS conne
 
 Path to a TLS private key file for the RTMP server. When both `SMELTER_RTMP_TLS_CERT_FILE`
 and `SMELTER_RTMP_TLS_KEY_FILE` are set, the RTMP server will accept RTMPS connections.
+
+### `SMELTER_MOQ_DISABLE_TLS_VERIFICATION`
+
+If enabled, all MoQ client inputs and outputs skip TLS server certificate verification when connecting to a relay.
+
+<Aside type="caution">This option makes the connection vulnerable to man-in-the-middle attacks. Do not use in production.</Aside>
+
+- **Defaults to**: `false`
 
 ### `SMELTER_LOG_FILE`
 
